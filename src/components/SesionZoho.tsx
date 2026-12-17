@@ -1,0 +1,49 @@
+// Indicador de "Entrar con Zoho" (docs/DISENO_AUTH_ZOHO.md). Archivo igual en todas las pantallas.
+// Esquina inferior derecha: "Entrar con Zoho", o el usuario con "Salir". No se imprime.
+import { useEffect, useState } from 'react'
+import { entrarConZoho, leerPase, orgActual, salir, type AvisoAuth } from '../lib/sesion'
+
+export function SesionZoho() {
+  const org = orgActual()
+  const [pase, setPase] = useState(() => leerPase(org)?.datos ?? null)
+  const [aviso, setAviso] = useState<AvisoAuth | null>(null)
+  const [error, setError] = useState('')
+  const [entrando, setEntrando] = useState(false)
+
+  useEffect(() => {
+    const refrescar = () => setPase(leerPase(org)?.datos ?? null)
+    const alAviso = (e: Event) => { setAviso((e as CustomEvent<AvisoAuth>).detail); refrescar() }
+    window.addEventListener('aptus-sesion', refrescar)
+    window.addEventListener('aptus-auth', alAviso)
+    window.addEventListener('storage', refrescar)
+    const reloj = window.setInterval(refrescar, 60_000)
+    return () => { window.removeEventListener('aptus-sesion', refrescar); window.removeEventListener('aptus-auth', alAviso); window.removeEventListener('storage', refrescar); window.clearInterval(reloj) }
+  }, [org])
+
+  if (!org) return null
+  const entrar = () => {
+    setError(''); setEntrando(true)
+    entrarConZoho(org).then(p => { setPase(p); setAviso(null) }).catch((e: Error) => setError(e.message)).finally(() => setEntrando(false))
+  }
+  const caja = 'fixed bottom-3 right-3 z-[60] max-w-[22rem] rounded-xl border bg-white/95 px-3 py-2 text-xs shadow-lg backdrop-blur print:hidden'
+  const boton = 'rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60'
+
+  if (pase) {
+    return (
+      <div className={`${caja} border-slate-200 text-slate-600 flex items-center gap-2`} title={`${pase.email} · sesión hasta ${new Date(pase.exp * 1000).toLocaleTimeString()}`} data-sesion-zoho="activa">
+        <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
+        <span className="truncate">{pase.nombre || pase.email}</span>
+        <button type="button" className={boton} onClick={() => { salir(org); setPase(null) }}>Salir</button>
+      </div>
+    )
+  }
+  return (
+    <div className={`${caja} ${aviso ? 'border-red-200' : 'border-slate-200'} text-slate-600`} data-sesion-zoho="sin-sesion" role={aviso ? 'alert' : undefined}>
+      {aviso && <p className="mb-1.5 text-red-700">{aviso.mensaje || 'Entra con Zoho para continuar.'}</p>}
+      {error && <p className="mb-1.5 text-red-700">{error}</p>}
+      {aviso?.status !== 403 && (
+        <button type="button" className={boton} disabled={entrando} onClick={entrar}>{entrando ? 'Esperando a Zoho…' : 'Entrar con Zoho'}</button>
+      )}
+    </div>
+  )
+}
