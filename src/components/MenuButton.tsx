@@ -1,7 +1,13 @@
+// Dirección de otra pantalla de Aptus: en onslate, https://<nombre>.onslate.com/ (igual que siempre); con
+// VITE_PANTALLAS_BASE (p. ej. https://aptuslegal.app/aptus) apunta a <base>/<nombre>/, que sí se puede incrustar en Books y Creator.
+const pantalla = (nombre: string) => {
+  const base = ((import.meta.env ? import.meta.env.VITE_PANTALLAS_BASE as string | undefined : '') || '').replace(/\/+$/, '')
+  return base ? `${base}/${nombre}/` : `https://${nombre}.onslate.com/`
+}
 // Botón al menú principal de Aptus (igual en todas las pantallas). Lleva la organización de la URL.
 // En los encabezados oscuros de los calendarios va solo el ícono (no cabe el texto).
 // VITE_MENU_URL lo reemplaza si se define.
-const MENU_URL = import.meta.env.VITE_MENU_URL || 'https://universal-aptus-home.onslate.com/'
+const MENU_URL = import.meta.env.VITE_MENU_URL || pantalla('universal-aptus-home')
 
 export function menuHref() {
   try {
