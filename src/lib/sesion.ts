@@ -11,8 +11,8 @@ const MARGEN_S = 60
 export interface Pase { org: string; uid: string; email: string; nombre: string; rol: string; exp: number }
 export type AvisoAuth = { status: 401 | 403 | 503; mensaje: string }
 
-// Organizaciones con "Entrar con Zoho" encendido (por omisión solo Sandbox). En las demás no se muestra nada.
-const ORGS = ((import.meta.env.VITE_AUTH_ORGS as string | undefined) || '636939444').split(',').map(x => x.trim())
+// Organizaciones con "Entrar con Zoho" encendido (por omisión Sandbox y RVA-MX). En las demás no se muestra nada.
+const ORGS = ((import.meta.env.VITE_AUTH_ORGS as string | undefined) || '636939444,948741930').split(',').map(x => x.trim())
 export const orgActual = (): string | null => {
   const o = new URLSearchParams(window.location.search).get('organization_id')
   return o && /^\d{1,20}$/.test(o) && (ORGS.includes('*') || ORGS.includes(o)) ? o : null
