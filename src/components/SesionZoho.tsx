@@ -29,11 +29,17 @@ export function SesionZoho() {
   const boton = 'rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60'
 
   if (pase) {
+    // Con sesión, un 403 de la función es del rol ("Tu rol no tiene acceso a esta pantalla"): se muestra arriba del usuario.
+    const sinPermiso = aviso?.status === 403 ? aviso.mensaje : ''
     return (
-      <div className={`${caja} border-slate-200 text-slate-600 flex items-center gap-2`} title={`${pase.email} · sesión hasta ${new Date(pase.exp * 1000).toLocaleTimeString()}`} data-sesion-zoho="activa">
-        <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
-        <span className="truncate">{pase.nombre || pase.email}</span>
-        <button type="button" className={boton} onClick={() => { salir(org); setPase(null) }}>Salir</button>
+      <div className={`${caja} ${sinPermiso ? 'border-red-200' : 'border-slate-200'} text-slate-600`} title={`${pase.email} · sesión hasta ${new Date(pase.exp * 1000).toLocaleTimeString()}`} data-sesion-zoho="activa" role={sinPermiso ? 'alert' : undefined}>
+        {sinPermiso && <p className="mb-1.5 text-red-700" data-sesion-zoho-aviso="rol">{sinPermiso}</p>}
+        <div className="flex items-center gap-2">
+          <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
+          <span className="truncate">{pase.nombre || pase.email}</span>
+          {pase.rol && <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-500" data-sesion-zoho-rol>{pase.rol}</span>}
+          <button type="button" className={boton} onClick={() => { salir(org); setPase(null); setAviso(null) }}>Salir</button>
+        </div>
       </div>
     )
   }
