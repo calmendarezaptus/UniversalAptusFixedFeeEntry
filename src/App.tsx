@@ -98,6 +98,13 @@ function App() {
   }, [clientes.rows, feeProjects])
   const proyectosCliente = useMemo(() => feeProjects.filter(p => p.cliente_id === selectedCliente)
     .map(p => ({ ...p, secondary: `${TIPO_COBRO_LABEL[p.tipo_cobro as TipoCobro]}${p.honorario_fijo ? ` · ${formatAmount(p.honorario_fijo, p.moneda)}` : ''}` })), [feeProjects, selectedCliente])
+  // Si la lista guardada no trae proyectos de este cliente, se vuelve a pedir una vez (puede ser una copia vieja).
+  const reintentados = useRef(new Set<string>())
+  useEffect(() => {
+    if (!selectedCliente || proyectos.loading || proyectosCliente.length || reintentados.current.has(selectedCliente)) return
+    reintentados.current.add(selectedCliente)
+    void reloadProyectos(true)
+  }, [selectedCliente, proyectos.loading, proyectosCliente.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const proyecto = proyectos.rows.find(p => p.ID === selectedProyecto)
   const tipoCobro = (proyecto?.tipo_cobro ?? editDetail?.proyecto_tipo_cobro ?? null) as TipoCobro | null
   const moneda = proyecto?.moneda || editDetail?.moneda || monedas.base
