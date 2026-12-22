@@ -1,7 +1,7 @@
 // Indicador de "Entrar con Zoho" (docs/DISENO_AUTH_ZOHO.md). Archivo igual en todas las pantallas.
 // Esquina inferior derecha: "Entrar con Zoho", o el usuario con "Salir". No se imprime.
 import { useEffect, useState } from 'react'
-import { entrarConZoho, leerPase, orgActual, salir, type AvisoAuth } from '../lib/sesion'
+import { entrarConZoho, leerPase, modoAuth, modoGuardado, orgActual, salir, type AvisoAuth, type ModoAuth } from '../lib/sesion'
 
 export function SesionZoho() {
   const org = orgActual()
@@ -9,6 +9,14 @@ export function SesionZoho() {
   const [aviso, setAviso] = useState<AvisoAuth | null>(null)
   const [error, setError] = useState('')
   const [entrando, setEntrando] = useState(false)
+  // Solo se muestra si el perfil del despacho tiene "Entrar con Zoho" encendido (o si ya hay sesión, para poder salir).
+  const [modo, setModo] = useState<ModoAuth | null>(() => modoGuardado(org))
+  useEffect(() => {
+    if (!org) return
+    let vivo = true
+    void modoAuth(org).then(m => { if (vivo) setModo(m) })
+    return () => { vivo = false }
+  }, [org])
 
   useEffect(() => {
     const refrescar = () => setPase(leerPase(org)?.datos ?? null)
@@ -21,6 +29,7 @@ export function SesionZoho() {
   }, [org])
 
   if (!org) return null
+  if (!pase && !aviso && (modo === null || modo === 'apagado')) return null
   const entrar = () => {
     setError(''); setEntrando(true)
     // Al entrar se recarga la pantalla: lo que se cargó sin sesión se vuelve a pedir con el pase (y su rol).

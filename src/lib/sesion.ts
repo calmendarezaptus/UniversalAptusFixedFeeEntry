@@ -11,11 +11,40 @@ const MARGEN_S = 60
 export interface Pase { org: string; uid: string; email: string; nombre: string; rol: string; exp: number }
 export type AvisoAuth = { status: 401 | 403 | 503; mensaje: string }
 
-// Organizaciones con "Entrar con Zoho" encendido (por omisión Sandbox y RVA-MX). En las demás no se muestra nada.
-const ORGS = ((import.meta.env.VITE_AUTH_ORGS as string | undefined) || '636939444,948741930').split(',').map(x => x.trim())
+// Organización de la dirección (?organization_id=). Qué despachos tienen "Entrar con Zoho" ya no está en el código:
+// lo dice el perfil de cada despacho, y la función lo responde en GET /:org/auth/yo (modoAuth).
 export const orgActual = (): string | null => {
   const o = new URLSearchParams(window.location.search).get('organization_id')
-  return o && /^\d{1,20}$/.test(o) && (ORGS.includes('*') || ORGS.includes(o)) ? o : null
+  return o && /^\d{1,20}$/.test(o) ? o : null
+}
+
+// Modo de "Entrar con Zoho" del despacho: apagado | observar | exigir. Se guarda 10 min en la pestaña.
+export type ModoAuth = 'apagado' | 'observar' | 'exigir'
+const MODOS: ModoAuth[] = ['apagado', 'observar', 'exigir']
+const llaveModo = (org: string) => `aptus-auth-modo:${org}`
+export function modoGuardado(org: string | null = orgActual()): ModoAuth | null {
+  if (!org) return null
+  try {
+    const { modo, hasta } = JSON.parse(sessionStorage.getItem(llaveModo(org)) || 'null') ?? {}
+    return MODOS.includes(modo) && typeof hasta === 'number' && hasta > Date.now() ? modo : null
+  } catch { return null }
+}
+// Lo guarda quien ya leyó /auth/yo (p. ej. el menú de Inicio), para no pedirlo dos veces.
+export function recordarModo(org: string, modo: unknown): ModoAuth {
+  const valido: ModoAuth = MODOS.includes(modo as ModoAuth) ? modo as ModoAuth : 'apagado'
+  try { sessionStorage.setItem(llaveModo(org), JSON.stringify({ modo: valido, hasta: Date.now() + 10 * 60 * 1000 })) } catch { /* sin almacenamiento */ }
+  return valido
+}
+export async function modoAuth(org: string | null = orgActual()): Promise<ModoAuth> {
+  if (!org) return 'apagado'
+  const previo = modoGuardado(org)
+  if (previo) return previo
+  try {
+    const r = await fetch(`${AUTH_URL}/${org}/auth/yo`, { cache: 'no-store' })
+    // 401/403 en /auth/yo: el despacho exige entrar.
+    if (r.status === 401 || r.status === 403) return recordarModo(org, 'exigir')
+    return r.ok ? recordarModo(org, (await r.json())?.modo) : 'apagado'
+  } catch { return 'apagado' }
 }
 const llave = (org: string) => `aptus-pase:${org}`
 
