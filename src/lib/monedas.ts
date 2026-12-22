@@ -35,14 +35,20 @@ function guardadas(org: string): MonedasDespacho | null {
   } catch { return null }
 }
 
+// Moneda base vigente para lo que no recibe props (colores y valores por omisión de los calendarios): la última que cargó
+// useMonedas/cargarMonedas; MXN hasta entonces.
+let baseVigente = MONEDAS_POR_OMISION.base
+export const monedaBase = () => baseVigente
+
 export async function cargarMonedas(org: string, signal?: AbortSignal): Promise<MonedasDespacho> {
   const previas = guardadas(org)
-  if (previas) return previas
+  if (previas) { baseVigente = previas.base; return previas }
   try {
     const r = await fetch(`${SETTINGS_API}/${encodeURIComponent(org)}/monedas`, { signal })
     if (!r.ok) return MONEDAS_POR_OMISION
     const valor = await r.json()
     const m = interpretarMonedas(valor)
+    baseVigente = m.base
     if (m.delDespacho) try { sessionStorage.setItem(clave(org), JSON.stringify({ hasta: Date.now() + DURACION_MS, valor })) } catch { /* sin almacenamiento */ }
     return m
   } catch { return MONEDAS_POR_OMISION }
