@@ -23,7 +23,8 @@ export function SesionZoho() {
   if (!org) return null
   const entrar = () => {
     setError(''); setEntrando(true)
-    entrarConZoho(org).then(p => { setPase(p); setAviso(null) }).catch((e: Error) => setError(e.message)).finally(() => setEntrando(false))
+    // Al entrar se recarga la pantalla: lo que se cargó sin sesión se vuelve a pedir con el pase (y su rol).
+    entrarConZoho(org).then(p => { setPase(p); setAviso(null); window.location.reload() }).catch((e: Error) => setError(e.message)).finally(() => setEntrando(false))
   }
   const caja = 'fixed bottom-3 right-3 z-[60] max-w-[22rem] rounded-xl border bg-white/95 px-3 py-2 text-xs shadow-lg backdrop-blur print:hidden'
   const boton = 'rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60'
@@ -38,7 +39,7 @@ export function SesionZoho() {
           <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
           <span className="truncate">{pase.nombre || pase.email}</span>
           {pase.rol && <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-500" data-sesion-zoho-rol>{pase.rol}</span>}
-          <button type="button" className={boton} onClick={() => { salir(org); setPase(null); setAviso(null) }}>Salir</button>
+          <button type="button" className={boton} onClick={() => { salir(org); setPase(null); setAviso(null); window.location.reload() }}>Salir</button>
         </div>
       </div>
     )
