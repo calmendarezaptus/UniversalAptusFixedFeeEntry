@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { CALENDAR_URL } from '@/lib/api'
 import { cardCls, gradientBtnCls, inputCls, labelCls, sectionIconCls, sectionTitleCls, useTheme } from '@/lib/ui'
 import { loadClientes, loadProyectos, type Cliente, type Proyecto } from '@/lib/catalogs'
+import { useMonedas } from '@/lib/monedas'
 import {
   buildCargo, buildUpdate, CONCEPTO_MAX, DEFAULT_CONCEPTO, fetchCargos, formatAmount, generarIgualas, getCargo,
   igualaPreview, isPeriodo, lockReason, saveCargo, TIPO_COBRO_LABEL, type Cargo, type CargoPayload, type CargoUpdate, type TipoCobro,
@@ -50,6 +51,7 @@ function App() {
   const [theme, setTheme] = useTheme()
   const [editId] = useState(() => new URLSearchParams(window.location.search).get('cargo_id'))
   const [organizationId, setOrganizationId] = useState<string | null>(null)
+  const monedas = useMonedas(organizationId)
   const [statusModal, setStatusModal] = useState<Modal>({ isOpen: false, type: 'info', title: '', message: '' })
 
   useEffect(() => {
@@ -98,7 +100,7 @@ function App() {
     .map(p => ({ ...p, secondary: `${TIPO_COBRO_LABEL[p.tipo_cobro as TipoCobro]}${p.honorario_fijo ? ` · ${formatAmount(p.honorario_fijo, p.moneda)}` : ''}` })), [feeProjects, selectedCliente])
   const proyecto = proyectos.rows.find(p => p.ID === selectedProyecto)
   const tipoCobro = (proyecto?.tipo_cobro ?? editDetail?.proyecto_tipo_cobro ?? null) as TipoCobro | null
-  const moneda = proyecto?.moneda || editDetail?.moneda || 'MXN'
+  const moneda = proyecto?.moneda || editDetail?.moneda || monedas.base
   const catalogsLoading = clientes.loading || proyectos.loading
   const clienteName = (id: string) => clientes.rows.find(c => c.ID === id)?.display || ''
 

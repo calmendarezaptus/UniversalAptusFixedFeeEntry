@@ -1,11 +1,12 @@
 import { API_BASE } from './api'
+import { claveCliente, etiquetaCliente, ordenClientes } from './clientes'
 
 // Catálogos de Aptus (ReportesSandbox vía la función de Catalyst), con caché en localStorage
 // de 12 h por organización, igual que la captura de tiempos.
 const TTL_MS = 12 * 60 * 60 * 1000
 
 export interface Option { ID: string; display: string; secondary?: string; fotoUrl?: string }
-export interface Cliente extends Option { zoho_id: string | null }
+export interface Cliente extends Option { zoho_id: string | null; clave?: string }
 export interface Proyecto extends Option { cliente_id: string; moneda: string; tipo_cobro: string; honorario_fijo: number | null; zoho_id: string | null }
 
 function readCache<T>(key: string): T | null {
@@ -45,9 +46,10 @@ async function cached<T>(org: string, key: string, catalog: string, map: (rows: 
   return mapped
 }
 
-export const loadClientes = (org: string, force = false) => cached<Cliente>(org, 'clientes_cache', 'clientes', rows => rows.map(r => ({
-  ID: String(r.id), zoho_id: r.zoho_id == null ? null : String(r.zoho_id), display: r.nombre,
-})), force)
+// Cliente como "clave – nombre" (src/lib/clientes.ts); la caché cambia de nombre para no mostrar la lista anterior.
+export const loadClientes = (org: string, force = false) => cached<Cliente>(org, 'clientes_cache_clave', 'clientes', rows => rows.map(r => ({
+  ID: String(r.id), zoho_id: r.zoho_id == null ? null : String(r.zoho_id), clave: claveCliente(r), display: etiquetaCliente(r),
+})).sort(ordenClientes), force)
 
 export const loadProyectos = (org: string, force = false) => cached<Proyecto>(org, 'all_proyectos_cache', 'proyectos', rows => rows.filter(isActive).map(r => ({
   ID: String(r.id), display: r.nombre_completo || r.nombre,
