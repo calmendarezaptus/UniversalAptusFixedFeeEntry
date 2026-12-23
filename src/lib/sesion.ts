@@ -35,7 +35,8 @@ export function recordarModo(org: string, modo: unknown): ModoAuth {
   try { sessionStorage.setItem(llaveModo(org), JSON.stringify({ modo: valido, hasta: Date.now() + 10 * 60 * 1000 })) } catch { /* sin almacenamiento */ }
   return valido
 }
-// El estándar es exigir (Carlos, 2026-12-23): si /auth/yo no responde se supone exigir, sin guardarlo, para reintentar.
+// Si /auth/yo no responde (p. ej. el dominio aún no está autorizado en Catalyst) no se supone nada ni se guarda: la
+// pantalla se cubre en cuanto una función responda 401 (las funciones exigen entrar por omisión).
 export async function modoAuth(org: string | null = orgActual()): Promise<ModoAuth> {
   if (!org) return 'apagado'
   const previo = modoGuardado(org)
@@ -44,8 +45,8 @@ export async function modoAuth(org: string | null = orgActual()): Promise<ModoAu
     const r = await fetch(`${AUTH_URL}/${org}/auth/yo`, { cache: 'no-store' })
     // 401/403 en /auth/yo: el despacho exige entrar.
     if (r.status === 401 || r.status === 403) return recordarModo(org, 'exigir')
-    return r.ok ? recordarModo(org, (await r.json())?.modo) : 'exigir'
-  } catch { return 'exigir' }
+    return r.ok ? recordarModo(org, (await r.json())?.modo) : 'apagado'
+  } catch { return 'apagado' }
 }
 const llave = (org: string) => `aptus-pase:${org}`
 
