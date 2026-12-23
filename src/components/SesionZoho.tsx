@@ -1,5 +1,6 @@
 // Indicador de "Entrar con Zoho" (docs/DISENO_AUTH_ZOHO.md). Archivo igual en todas las pantallas.
-// Esquina inferior derecha: "Entrar con Zoho", o el usuario con "Salir". No se imprime.
+// Sin sesión en un despacho que exige entrar (el estándar): cubre toda la pantalla con "Entrar con Zoho" y no deja ver
+// nada detrás. Con sesión: el usuario con "Salir", en la esquina inferior derecha. No se imprime.
 import { useEffect, useState } from 'react'
 import { entrarConZoho, leerPase, modoAuth, modoGuardado, orgActual, salir, type AvisoAuth, type ModoAuth } from '../lib/sesion'
 
@@ -29,7 +30,9 @@ export function SesionZoho() {
   }, [org])
 
   if (!org) return null
-  if (!pase && !aviso && (modo === null || modo === 'apagado')) return null
+  // Mientras se averigua el modo, sin sesión, la pantalla queda cubierta (no se ve nada antes de saber si exige entrar).
+  const cubrir = !pase && (modo === null || modo === 'exigir' || aviso?.status === 401)
+  if (!pase && !aviso && modo === 'apagado') return null
   const entrar = () => {
     setError(''); setEntrando(true)
     // Al entrar se recarga la pantalla: lo que se cargó sin sesión se vuelve a pedir con el pase (y su rol).
@@ -50,6 +53,21 @@ export function SesionZoho() {
           {pase.rol && <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-500" data-sesion-zoho-rol>{pase.rol}</span>}
           <button type="button" className={boton} onClick={() => { salir(org); setPase(null); setAviso(null); window.location.reload() }}>Salir</button>
         </div>
+      </div>
+    )
+  }
+  if (cubrir) {
+    return (
+      <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-50 print:hidden" data-sesion-zoho="entrar">
+        {modo === null && !aviso ? <p className="text-sm text-slate-400">Cargando…</p> : (
+          <div className="w-[22rem] max-w-[90vw] rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-lg" role="dialog" aria-modal="true" aria-labelledby="sesion-zoho-titulo">
+            <h1 id="sesion-zoho-titulo" className="text-base font-semibold text-slate-800">Aptus</h1>
+            <p className="mt-1 text-sm text-slate-500">Entra con tu usuario de Zoho para continuar.</p>
+            {aviso && aviso.status !== 401 && <p className="mt-3 text-sm text-red-700">{aviso.mensaje}</p>}
+            {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
+            <button type="button" className="mt-4 w-full rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60" disabled={entrando} onClick={entrar}>{entrando ? 'Esperando a Zoho…' : 'Entrar con Zoho'}</button>
+          </div>
+        )}
       </div>
     )
   }
